@@ -17,24 +17,25 @@ info_version_yq() {
     fi
 }
 
-# Какая сборка установлена под именем mihomo: Mihomo или совместимый с ним Concord
+# Какая сборка установлена под именем mihomo: Mihomo, его форк Mihomo Flint
+# или совместимый с ними Concord
 get_mihomo_build() {
-    if [ -x "$install_dir/mihomo" ] && "$install_dir/mihomo" -v 2>/dev/null | grep -q 'Concord'; then
-        echo "concord"
-    else
-        echo "mihomo"
-    fi
+    case "$([ -x "$install_dir/mihomo" ] && "$install_dir/mihomo" -v 2>/dev/null)" in
+        *Concord*)  echo "concord" ;;
+        *-flint.*)  echo "flint" ;;
+        *)          echo "mihomo" ;;
+    esac
 }
 
 # Функция для проверки установки и получения версии Mihomo
 info_mihomo() {
     info_version_yq
-    if [ "$(get_mihomo_build)" = "concord" ]; then
-        mihomo_title="Concord"
-    else
-        # shellcheck disable=SC2034 # mihomo_title читается в scripts/xkeen и 03_info_xkeen.sh
-        mihomo_title="Mihomo"
-    fi
+    # shellcheck disable=SC2034 # mihomo_title читается в scripts/xkeen и 03_info_xkeen.sh
+    case "$(get_mihomo_build)" in
+        concord) mihomo_title="Concord" ;;
+        flint)   mihomo_title="Mihomo Flint" ;;
+        *)       mihomo_title="Mihomo" ;;
+    esac
 
     if [ -x "$install_dir/mihomo" ]; then
         mihomo_current_version=$("$install_dir/mihomo" -v 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+(-flint\.[0-9]+)?' | sed 's/^v//' | head -1)

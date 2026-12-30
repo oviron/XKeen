@@ -39,6 +39,10 @@ mihomo='Mihomo Meta v1.19.36 linux arm64 with go1.26 now'
 printf '#!/bin/sh\necho 4.50.1\n' > "$install_dir/yq"; chmod +x "$install_dir/yq"
 put "$concord" 0; info_mihomo
 check 'Concord is told from its version line' "$(get_mihomo_build) $mihomo_title $mihomo_current_version" 'concord Concord 0.1.1-flint.4'
+put 'Mihomo Meta v1.19.36-flint.1 linux arm64 with go1.26 now' 0; info_mihomo
+check 'our build of Mihomo is told apart' "$(get_mihomo_build) $mihomo_title $mihomo_current_version" 'flint Mihomo Flint 1.19.36-flint.1'
+set_mihomo_source
+check 'and is updated from its own releases' "$mihomo_source $mihomo_src_api" "flint $flint_api_url"
 put "$mihomo" 0; info_mihomo
 check 'Mihomo stays Mihomo' "$(get_mihomo_build) $mihomo_title $mihomo_current_version" 'mihomo Mihomo 1.19.36'
 
@@ -54,6 +58,7 @@ check 'an explicit source wins over the installed build' "$mihomo_source $mihomo
 softfloat=false
 for case in 'mihomo arm64-v8a mihomo-linux-arm64-v1.gz' 'mihomo mips32le mihomo-linux-mipsle-hardfloat-v1.gz' \
             'mihomo mips32 mihomo-linux-mips-hardfloat-v1.gz' 'concord arm64-v8a concord-linux-arm64-4k-v1.gz' \
+            'flint arm64-v8a mihomo-linux-arm64-v1.gz' 'flint mips32le mihomo-linux-mipsle-hardfloat-v1.gz' \
             'concord mips32le ' 'concord mips32 '; do
     set -- $case
     set_mihomo_source "$1"; architecture=$2
@@ -70,6 +75,8 @@ set_mihomo_source concord
 for v in v0.1.1-flint.4:0 0.1.1-flint.12:0 v0.1.1:1 v0.1.1-rc.1:1 -flint.1:1; do
     is_mihomo_version_arg "${v%:*}"; check "Concord version ${v%:*}" "$?" "${v##*:}"
 done
+set_mihomo_source flint
+is_mihomo_version_arg v1.19.36-flint.1; check 'Mihomo Flint version' "$?" 0
 set_mihomo_source mihomo
 is_mihomo_version_arg v1.19.36; check 'Mihomo version' "$?" 0
 is_mihomo_version_arg v0.1.1-flint.4; check 'Mihomo does not take a Concord version' "$?" 1

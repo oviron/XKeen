@@ -219,6 +219,16 @@ curl, tar, lscpu, jq, libc, libssp, librt, libpthread, iptables, ca-bundle, core
 
 ---
 
+## Mihomo Flint
+
+[Mihomo Flint](https://github.com/oviron/mihomo) — сборка Mihomo с TLS-отпечатками свежих Firefox и Chrome и исправлениями совместимости с серверами Xray-core. Конфигурация и поведение те же, сборки есть для arm64 и MIPS.
+
+```bash
+xkeen -um flint          # поставить Mihomo Flint, выбрав версию из списка
+xkeen -um flint auto     # то же без вопросов, последняя версия
+xkeen -um mihomo         # вернуть обычный Mihomo
+```
+
 ## Ядро Concord
 
 [Concord](https://github.com/oviron/concord) — прокси-ядро на Rust, которое читает конфигурацию Mihomo и запускается так же, как он. XKeen ставит его на место бинарника `mihomo`: режимы работы, `config.yaml`, команды и веб-панель остаются прежними, а памяти ядро занимает в несколько раз меньше.

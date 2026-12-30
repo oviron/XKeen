@@ -1,4 +1,4 @@
-# Источник ядра, которое устанавливается под именем mihomo: mihomo или concord.
+# Источник ядра, которое устанавливается под именем mihomo: mihomo, flint или concord.
 # Без аргумента остаётся сборка, которая уже установлена.
 set_mihomo_source() {
     mihomo_source="${1:-$(get_mihomo_build)}"
@@ -11,6 +11,15 @@ set_mihomo_source() {
             mihomo_src_tags='^v?[0-9]+(\.[0-9]+){2}-flint\.[0-9]+$'
             mihomo_src_asset="concord-linux-"
             mihomo_src_example="v0.1.1-flint.4"
+        ;;
+        flint)
+            mihomo_src_title="Mihomo Flint"
+            mihomo_src_api="$flint_api_url"
+            mihomo_src_jsd="$flint_jsd_url"
+            mihomo_src_gz="$flint_gz_url"
+            mihomo_src_tags='^v?[0-9]+(\.[0-9]+){2}-flint\.[0-9]+$'
+            mihomo_src_asset="mihomo-linux-mips"
+            mihomo_src_example="v1.19.36-flint.1"
         ;;
         *)
             mihomo_source="mihomo"
