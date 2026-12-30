@@ -66,6 +66,9 @@ sleep() {
 smart_clear() { :; }
 info_xray() { :; }
 info_mihomo() { :; }
+get_mihomo_build() { echo mihomo; }
+set_mihomo_source() { mihomo_src_title=Mihomo; mihomo_title=Mihomo; }
+is_mihomo_version_arg() { return 1; }
 download_xray() { :; }
 download_mihomo() { :; }
 install_xray() { :; }

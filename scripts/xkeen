@@ -149,6 +149,12 @@ is_version_arg() {
     printf '%s\n' "$1" | grep -Eq '^v?[0-9]+(\.[0-9]+){2}$'
 }
 
+# То же для сборки, выбранной set_mihomo_source: у Concord версии вида X.Y.Z-flint.N
+is_mihomo_version_arg() {
+    [ "$mihomo_source" = "concord" ] || { is_version_arg "$1"; return; }
+    is_version_arg "${1%-flint.*}" && printf '%s\n' "$1" | grep -Eq -- '-flint\.[0-9]+$'
+}
+
 # Разбор параметров вида ключ=значение после "-i auto". Возврат 1 при ошибке
 parse_auto_opt() {
     _pao_key="${1%%=*}"
@@ -269,14 +275,15 @@ restart_core_checked() {
     done
 }
 
-# Возврат ядра, которое работало до обновления ($1 = xray|mihomo, $2 = отображаемое имя)
+# Возврат ядра, которое работало до обновления ($1 = xray|mihomo)
 rollback_core() {
     [ -f "$install_dir/$1_bak" ] && mv -f "$install_dir/$1_bak" "$install_dir/$1" || return 1
-    echo -e "  ${yellow}Восстановлен${reset} предыдущий бинарник $2"
     case "$1" in
         xray)   info_xray; delete_register_xray; register_xray_list; register_xray_control; register_xray_status ;;
         mihomo) info_mihomo; delete_register_mihomo; register_mihomo_list; register_mihomo_control; register_mihomo_status ;;
     esac
+    if [ "$1" = "mihomo" ]; then _rc_title="$mihomo_title"; else _rc_title="Xray"; fi
+    echo -e "  ${yellow}Восстановлен${reset} предыдущий бинарник $_rc_title"
     if restart_core_checked "$1"; then
         echo -e "  XKeen ${green}снова работает${reset} на прежнем ядре"
     else
@@ -432,6 +439,8 @@ while [ $# -gt 0 ]; do
 
             if [ "$add_mihomo" = "true" ]; then
                 smart_clear
+                # Версия из параметра mihomo= есть только в релизах Mihomo
+                if [ -n "$auto_mihomo_version" ]; then set_mihomo_source mihomo; else set_mihomo_source; fi
                 if ! download_mihomo; then
                     bypass_mihomo="true"
                     [ "$autoinstall_mode" = "true" ] && auto_failed="$auto_failed Mihomo"
@@ -1016,7 +1025,7 @@ while [ $# -gt 0 ]; do
                     if pidof xray >/dev/null; then
                         if ! restart_core_checked xray; then
                             echo -e "  ${red}Ошибка${reset}: Xray обновлён, но его перезапуск не выполнен"
-                            rollback_core xray Xray
+                            rollback_core xray
                             delete_tmp
                             exit 1
                         fi
@@ -1062,13 +1071,19 @@ while [ $# -gt 0 ]; do
 
 
         -um)    # Обновление или установка ядра Mihomo (-um auto — автоустановка последней версии, -um vX.Y.Z — указанной версии)
+                # -um concord и -um mihomo меняют сборку ядра, дальше -um обновляет выбранную
+            mihomo_build_before=$(get_mihomo_build)
+            case "$2" in
+                concord|mihomo) set_mihomo_source "$2"; shift ;;
+                *)              set_mihomo_source ;;
+            esac
             bypass_mihomo=""
             core_keep_backup="true"
             autoinstall_mode=$(get_auto_arg "$2")
             auto_mihomo_version=""
             if [ -n "$autoinstall_mode" ]; then
                 shift
-            elif is_version_arg "$2"; then
+            elif is_mihomo_version_arg "$2"; then
                 autoinstall_mode="true"
                 auto_mihomo_version="v${2#v}"
                 shift
@@ -1083,7 +1098,7 @@ while [ $# -gt 0 ]; do
             info_mihomo
             mihomo_was_installed="$mihomo_installed"
 
-            [ "$mihomo_installed" = "installed" ] && echo && echo -e "  В роутере установлен Mihomo версии ${yellow}$mihomo_current_version${reset}"
+            [ "$mihomo_installed" = "installed" ] && echo && echo -e "  В роутере установлен $mihomo_title версии ${yellow}$mihomo_current_version${reset}"
             if ! download_mihomo; then
                 autoinstall_mode=""
                 echo
@@ -1096,7 +1111,7 @@ while [ $# -gt 0 ]; do
                 if ! install_mihomo; then
                     echo
                     delete_tmp
-                    echo -e "  ${red}Ошибка${reset}: Установка Mihomo не выполнена. См. сообщения выше"
+                    echo -e "  ${red}Ошибка${reset}: Установка $mihomo_src_title не выполнена. См. сообщения выше"
                     exit 1
                 fi
                 info_mihomo
@@ -1118,7 +1133,7 @@ while [ $# -gt 0 ]; do
                     logs_delete_register_yq_info_console
 
                     info_mihomo
-                    echo -e "  Выполняется регистрация новой версии ${yellow}Mihomo${reset}"
+                    echo -e "  Выполняется регистрация новой версии ${yellow}$mihomo_src_title${reset}"
                     register_mihomo_list
                     logs_register_mihomo_list_info_console
                     register_mihomo_control
@@ -1134,20 +1149,20 @@ while [ $# -gt 0 ]; do
 
                     if pidof mihomo >/dev/null; then
                         if ! restart_core_checked mihomo; then
-                            echo -e "  ${red}Ошибка${reset}: Mihomo обновлён, но его перезапуск не выполнен"
-                            rollback_core mihomo Mihomo
+                            echo -e "  ${red}Ошибка${reset}: $mihomo_src_title обновлён, но его перезапуск не выполнен"
+                            rollback_core mihomo
                             delete_tmp
                             exit 1
                         fi
                     fi
                     echo
-                    echo -e "  Обновление ядра ${yellow}Mihomo${reset} ${green}выполнено${reset}"
+                    echo -e "  Обновление ядра ${yellow}$mihomo_src_title${reset} ${green}выполнено${reset}"
                 else
                     info_mihomo
                     add_mihomo_config
                     delete_register_mihomo
                     delete_register_yq
-                    echo -e "  Выполняется регистрация ${yellow}Mihomo${reset}"
+                    echo -e "  Выполняется регистрация ${yellow}$mihomo_src_title${reset}"
                     register_mihomo_list
                     logs_register_mihomo_list_info_console
                     register_mihomo_control
@@ -1163,7 +1178,7 @@ while [ $# -gt 0 ]; do
                     sleep 2
                     smart_clear
                     echo
-                    echo -e "  Установка ядра ${yellow}Mihomo${reset} ${green}выполнена${reset}"
+                    echo -e "  Установка ядра ${yellow}$mihomo_src_title${reset} ${green}выполнена${reset}"
                 fi
             fi
 

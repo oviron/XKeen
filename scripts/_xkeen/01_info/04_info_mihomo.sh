@@ -17,12 +17,27 @@ info_version_yq() {
     fi
 }
 
+# Какая сборка установлена под именем mihomo: Mihomo или совместимый с ним Concord
+get_mihomo_build() {
+    if [ -x "$install_dir/mihomo" ] && "$install_dir/mihomo" -v 2>/dev/null | grep -q 'Concord'; then
+        echo "concord"
+    else
+        echo "mihomo"
+    fi
+}
+
 # Функция для проверки установки и получения версии Mihomo
 info_mihomo() {
     info_version_yq
+    if [ "$(get_mihomo_build)" = "concord" ]; then
+        mihomo_title="Concord"
+    else
+        # shellcheck disable=SC2034 # mihomo_title читается в scripts/xkeen и 03_info_xkeen.sh
+        mihomo_title="Mihomo"
+    fi
 
     if [ -x "$install_dir/mihomo" ]; then
-        mihomo_current_version=$("$install_dir/mihomo" -v 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' | sed 's/^v//' | head -1)
+        mihomo_current_version=$("$install_dir/mihomo" -v 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+(-flint\.[0-9]+)?' | sed 's/^v//' | head -1)
 
         if [ -n "$mihomo_current_version" ]; then
             mihomo_installed="installed"

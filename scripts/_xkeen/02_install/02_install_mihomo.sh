@@ -125,6 +125,20 @@ install_mihomo() {
         return 1
     fi
 
+    # Ядро другой сборки может не принять действующую конфигурацию. Тогда остаётся прежнее
+    if [ -f "$install_dir/mihomo_bak" ] && [ -f "$mihomo_conf_dir/config.yaml" ] && \
+       [ -n "$mihomo_source" ] && [ -n "$mihomo_build_before" ] && [ "$mihomo_source" != "$mihomo_build_before" ]; then
+        conf_err="$mtmp_dir/conf.err.$$"
+        if ! core_conf_test mihomo >"$conf_err" 2>&1; then
+            echo -e "  ${red}Ошибка${reset}: $mihomo_src_title не принимает действующую конфигурацию $mihomo_conf_dir/config.yaml"
+            tail -n 5 "$conf_err" | sed 's/^/  /'
+            mv "$install_dir/mihomo_bak" "$install_dir/mihomo" && info_mihomo && \
+                echo -e "  ${yellow}Восстановлен${reset} предыдущий бинарник $mihomo_title"
+            rm -rf "$mtmp_dir"
+            return 1
+        fi
+    fi
+
     # При обновлении работающего ядра прежнее хранится, пока новое не запустится
     [ "$core_keep_backup" = "true" ] || rm -f "$install_dir/mihomo_bak"
     echo

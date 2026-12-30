@@ -224,10 +224,13 @@ _release_cache_path() {
 }
 
 # Получение списка тегов релизов (GitHub API -> jsDelivr)
+# $4 — регулярное выражение для тегов, если они отличаются от vX.Y.Z
+# $5 — начало имени файла, который обязан быть в релизе (только GitHub API)
 fetch_release_tags() {
     api_url="$1"
     jsd_url="$2"
     per_page="$3"
+    _frt_asset="$5"
 
     USE_JSDELIVR=""
     RELEASE_TAGS=""
@@ -235,7 +238,8 @@ fetch_release_tags() {
     # В список попадают только теги вида vX.Y.Z (префикс v необязателен, для jsDelivr его нет).
     # Отсекает rolling-тег Prerelease-Alpha и любые теги с суффиксами (-rc, -beta и т.п.):
     # по ним нельзя собрать URL загрузки. Pre-release с обычным номером версии проходят.
-    _frt_tag_re='^v?[0-9]+(\.[0-9]+)*$'
+    _frt_tag_re=${4:-'^v?[0-9]+(\.[0-9]+)*$'}
+    _frt_filter='if type == "array" then .[] | select($asset == "" or any(.assets[]?; .name | startswith($asset))) | .tag_name else empty end'
 
     # Кэш сырого JSON списка релизов (только прямой GitHub API, не
     # jsDelivr) — переиспользуется verify_github_sha256() вместо второго
@@ -257,9 +261,9 @@ fetch_release_tags() {
             # Перезаписываем файл целиком на каждой попытке (не дописываем),
             # чтобы после неудачной попытки не остался частичный JSON.
             curl_with_timeout -s "${api_url}?per_page=${per_page}" > "$_frt_cache" 2>/dev/null
-            RELEASE_TAGS=$(jq -re 'if type == "array" then .[] | .tag_name else empty end' "$_frt_cache" 2>/dev/null | grep -E "$_frt_tag_re" | head -n 8)
+            RELEASE_TAGS=$(jq -re --arg asset "$_frt_asset" "$_frt_filter" "$_frt_cache" 2>/dev/null | grep -E "$_frt_tag_re" | head -n 8)
         else
-            RELEASE_TAGS=$(curl_with_timeout -s "${api_url}?per_page=${per_page}" 2>/dev/null | jq -re 'if type == "array" then .[] | .tag_name else empty end' 2>/dev/null | grep -E "$_frt_tag_re" | head -n 8)
+            RELEASE_TAGS=$(curl_with_timeout -s "${api_url}?per_page=${per_page}" 2>/dev/null | jq -re --arg asset "$_frt_asset" "$_frt_filter" 2>/dev/null | grep -E "$_frt_tag_re" | head -n 8)
         fi
 
         if [ -z "$RELEASE_TAGS" ]; then

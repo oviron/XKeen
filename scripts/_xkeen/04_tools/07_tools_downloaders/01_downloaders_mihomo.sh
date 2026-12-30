@@ -1,11 +1,60 @@
+# Источник ядра, которое устанавливается под именем mihomo: mihomo или concord.
+# Без аргумента остаётся сборка, которая уже установлена.
+set_mihomo_source() {
+    mihomo_source="${1:-$(get_mihomo_build)}"
+    case "$mihomo_source" in
+        concord)
+            mihomo_src_title="Concord"
+            mihomo_src_api="$concord_api_url"
+            mihomo_src_jsd="$concord_jsd_url"
+            mihomo_src_gz="$concord_gz_url"
+            mihomo_src_tags='^v?[0-9]+(\.[0-9]+){2}-flint\.[0-9]+$'
+            mihomo_src_asset="concord-linux-"
+            mihomo_src_example="v0.1.1-flint.4"
+        ;;
+        *)
+            mihomo_source="mihomo"
+            mihomo_src_title="Mihomo"
+            mihomo_src_api="$mihomo_api_url"
+            mihomo_src_jsd="$mihomo_jsd_url"
+            mihomo_src_gz="$mihomo_gz_url"
+            mihomo_src_tags=""
+            mihomo_src_asset=""
+            mihomo_src_example="v1.19.26"
+        ;;
+    esac
+}
+
+# Имя архива ядра для архитектуры роутера. Пусто, если сборки под неё нет.
+get_mihomo_archive_name() {
+    case "$mihomo_source:$architecture" in
+        concord:arm64-v8a) echo "concord-linux-arm64-4k-$1.gz" ;;
+        concord:*) ;;
+        *:arm64-v8a) echo "mihomo-linux-arm64-$1.gz" ;;
+        *:mips32le)
+            if [ "$softfloat" = "true" ]; then
+                echo "mihomo-linux-mipsle-softfloat-$1.gz"
+            else
+                echo "mihomo-linux-mipsle-hardfloat-$1.gz"
+            fi
+        ;;
+        *:mips32) echo "mihomo-linux-mips-hardfloat-$1.gz" ;;
+    esac
+}
+
 # Загрузка Mihomo
 download_mihomo() {
     USE_JSDELIVR=""
-    printf "\n  ${green}Запрос информации${reset} о релизах ${yellow}Mihomo${reset}\n"
-    fetch_release_tags "$mihomo_api_url" "$mihomo_jsd_url" "10"
+    [ -n "$mihomo_source" ] || set_mihomo_source
+    if [ "$mihomo_source" = "concord" ] && [ -z "$(get_mihomo_archive_name v)" ]; then
+        printf "\n  ${red}Ошибка${reset}: Concord собирается только для роутеров с процессором ${yellow}arm64${reset}. Используйте Mihomo\n"
+        return 1
+    fi
+    printf "\n  ${green}Запрос информации${reset} о релизах ${yellow}%s${reset}\n" "$mihomo_src_title"
+    fetch_release_tags "$mihomo_src_api" "$mihomo_src_jsd" "10" "$mihomo_src_tags" "$mihomo_src_asset"
     # Кэш списка релизов (см. fetch_release_tags/_release_cache_path в
     # 00_fetch_with_mirrors.sh) - удаляется на каждом пути выхода отсюда.
-    _dlm_cache=$(_release_cache_path "$mihomo_api_url") || _dlm_cache=""
+    _dlm_cache=$(_release_cache_path "$mihomo_src_api") || _dlm_cache=""
 
     while true; do
         if [ "$autoinstall_mode" = "true" ]; then
@@ -17,7 +66,7 @@ download_mihomo() {
             else
                 version_selected=$(echo "$RELEASE_TAGS" | head -1)
                 if [ -z "$version_selected" ]; then
-                    printf "  ${red}Ошибка${reset}: Не удалось определить последнюю версию Mihomo\n"
+                    printf "  ${red}Ошибка${reset}: Не удалось определить последнюю версию %s\n" "$mihomo_src_title"
                     [ -n "$_dlm_cache" ] && rm -f "$_dlm_cache"
                     return 1
                 fi
@@ -31,7 +80,7 @@ download_mihomo() {
             echo
             echo "     9. Ручной ввод версии"
             echo
-            echo "     0. Пропустить загрузку Mihomo"
+            echo "     0. Пропустить загрузку $mihomo_src_title"
 
             printf "\n  Введите порядковый номер релиза (0 - пропустить, 9 - ручной ввод): "
             read -r choice || {
@@ -58,7 +107,7 @@ download_mihomo() {
             fi
 
             if [ "$choice" = "9" ]; then
-                printf "  Введите версию Mihomo для загрузки (например: v1.19.26): "
+                printf "  Введите версию %s для загрузки (например: %s): " "$mihomo_src_title" "$mihomo_src_example"
                 read -r version_selected || {
                     bypass_mihomo="true"
                     [ -n "$_dlm_cache" ] && rm -f "$_dlm_cache"
@@ -84,34 +133,20 @@ download_mihomo() {
         fi
 
         VERSION_ARG="$version_selected"
-        URL_BASE="${mihomo_gz_url}/$VERSION_ARG"
+        URL_BASE="${mihomo_src_gz}/$VERSION_ARG"
         yq_download_base_url="$(get_yq_dist_url)"
 
+        download_url="$(get_mihomo_archive_name "$VERSION_ARG")"
+        [ -n "$download_url" ] && download_url="$URL_BASE/$download_url"
         case "$architecture" in
-            "arm64-v8a")
-                download_url="$URL_BASE/mihomo-linux-arm64-$VERSION_ARG.gz"
-                download_yq="$yq_download_base_url/yq_linux_arm64"
-            ;;
-            "mips32le")
-                if [ "$softfloat" = "true" ]; then
-                    download_url="$URL_BASE/mihomo-linux-mipsle-softfloat-$VERSION_ARG.gz"
-                else
-                    download_url="$URL_BASE/mihomo-linux-mipsle-hardfloat-$VERSION_ARG.gz"
-                fi
-                download_yq="$yq_download_base_url/yq_linux_mipsle"
-            ;;
-            "mips32")
-                download_url="$URL_BASE/mihomo-linux-mips-hardfloat-$VERSION_ARG.gz"
-                download_yq="$yq_download_base_url/yq_linux_mips"
-            ;;
-            *)
-                download_url=""
-                download_yq=""
-            ;;
+            "arm64-v8a") download_yq="$yq_download_base_url/yq_linux_arm64" ;;
+            "mips32le")  download_yq="$yq_download_base_url/yq_linux_mipsle" ;;
+            "mips32")    download_yq="$yq_download_base_url/yq_linux_mips" ;;
+            *)           download_yq="" ;;
         esac
 
         if [ -z "$download_url" ] || [ -z "$download_yq" ]; then
-            printf "  ${red}Ошибка${reset}: Не удалось получить URL для загрузки Mihomo\n"
+            printf "  ${red}Ошибка${reset}: Не удалось получить URL для загрузки %s\n" "$mihomo_src_title"
             [ -n "$_dlm_cache" ] && rm -f "$_dlm_cache"
             exit 1
         fi
@@ -121,7 +156,7 @@ download_mihomo() {
         mkdir -p "$tmp_ram"
         yq_available="false"
 
-        if ! _network_probe "$download_url" "Mihomo $version_selected"; then
+        if ! _network_probe "$download_url" "$mihomo_src_title $version_selected"; then
             [ "$autoinstall_mode" = "true" ] && { [ -n "$_dlm_cache" ] && rm -f "$_dlm_cache"; return 1; }
             continue
         fi
@@ -163,13 +198,13 @@ download_mihomo() {
             return 1
         fi
 
-        printf "  ${yellow}Выполняется загрузка${reset} Mihomo %s\n" "$version_selected"
+        printf "  ${yellow}Выполняется загрузка${reset} %s %s\n" "$mihomo_src_title" "$version_selected"
 
-        if ! _network_download "$download_url" "$tmp_ram/mihomo.$extension" "Mihomo" "$max_attempts" "$delay" 1048576; then
+        if ! _network_download "$download_url" "$tmp_ram/mihomo.$extension" "$mihomo_src_title" "$max_attempts" "$delay" 1048576; then
             [ "$autoinstall_mode" = "true" ] && { [ -n "$_dlm_cache" ] && rm -f "$_dlm_cache"; return 1; }
             continue
         fi
-        if ! verify_github_sha256 "$tmp_ram/mihomo.$extension" "$download_url" "${mihomo_api_url}/tags/$VERSION_ARG"; then
+        if ! verify_github_sha256 "$tmp_ram/mihomo.$extension" "$download_url" "${mihomo_src_api}/tags/$VERSION_ARG"; then
             rm -f "$tmp_ram/mihomo.$extension"
             [ -n "$_dlm_cache" ] && rm -f "$_dlm_cache"
             [ "$autoinstall_mode" = "true" ] && return 1
@@ -177,7 +212,7 @@ download_mihomo() {
         fi
         [ -n "$_dlm_cache" ] && rm -f "$_dlm_cache"
 
-        printf "  Mihomo ${green}успешно загружен${reset}\n"
+        printf "  %s ${green}успешно загружен${reset}\n" "$mihomo_src_title"
         return 0
     done
 }

@@ -5576,7 +5576,7 @@ proxy_stop() {
             fi
             killall -q "$name_client" 2>/dev/null
             _stop_attempt=0
-            while [ "$_stop_attempt" -lt 30 ]; do
+            while [ "$_stop_attempt" -lt 80 ]; do
                 pidof "$name_client" >/dev/null 2>&1 || break
                 _stop_attempt=$((_stop_attempt + 1))
                 usleep 50000

@@ -25,6 +25,7 @@ help_xkeen() {
     echo -e "	-ug		${italic}GeoFile/GeoIPSET${reset}"
     echo -e "	-ux		${italic}Xray (установка, повышение/понижение версии)${reset}"
     echo -e "	-um		${italic}Mihomo (установка, повышение/понижение версии)${reset}"
+    echo -e "	-um concord	${italic}Concord вместо Mihomo, только arm64 (вернуть: -um mihomo)${reset}"
     echo -e "	-uy		${italic}Yq (установка/обновление)${reset}"
     echo
     echo -e "  ${yellow}Запланированная задача автообновления GeoFile/GeoIPSET${reset}"
