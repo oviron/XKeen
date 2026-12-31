@@ -23,7 +23,11 @@ download_xkeen() {
             # dev-канал раздаётся как сырой файл с raw.githubusercontent.com,
             # а не как GitHub Release asset — у него нет ни тега, ни API
             # digest, не тратим время на попытку проверить SHA-256
-            if [ "$xkeen_tar_url" = "$xkeen_dev_url" ] || verify_github_sha256 "$tmp_ram/xkeen.tar.gz" "$xkeen_tar_url"; then
+            case "$xkeen_tar_url" in
+                https://raw.githubusercontent.com/*) _dx_verify="" ;;
+                *) _dx_verify="true" ;;
+            esac
+            if [ -z "$_dx_verify" ] || verify_github_sha256 "$tmp_ram/xkeen.tar.gz" "$xkeen_tar_url"; then
                 success=0
                 break
             fi

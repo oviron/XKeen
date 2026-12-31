@@ -20,7 +20,7 @@ echo
 echo -e "  ${yellow}Опции${reset}"
 echo -e "    -s, --stable	${italic}Установить стабильную версию${reset}"
 echo -e "    -b, --beta		${italic}Установить бета-версию${reset}"
-echo -e "    -l, --legacy ВЕРСИЯ	${italic}Установить предыдущую версию (например, 1.1.3.9)${reset}"
+echo -e "    -l, --legacy ВЕРСИЯ	${italic}Установить предыдущую версию XKeen авторов, без ядер форка (например, 1.1.3.9)${reset}"
 echo -e "    -h, --help		${italic}Показать эту справку${reset}"
 echo
 echo -e "  ${yellow}Примеры${reset}"

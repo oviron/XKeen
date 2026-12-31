@@ -28,6 +28,7 @@ jobs:
             cd /repo
             sh spec/test_mihomo_concord_source.sh
             sh spec/test_core_update_restart_failure.sh
+            sh spec/test_flint_self_update_checksum.sh
             sh spec/test_proxy_binary_upgrade.sh'
 
       - name: Собрать архив
