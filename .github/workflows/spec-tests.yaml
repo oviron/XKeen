@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - flint
     paths:
       - 'scripts/**'
       - 'spec/**'
