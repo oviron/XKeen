@@ -42,7 +42,7 @@ xkeen -i auto
 | `xkeen -uk auto` | Проверка и установка обновления XKeen без вопросов |
 | `xkeen -ux vX.Y.Z` | Установка указанной версии Xray без вопросов |
 | `xkeen -um vX.Y.Z` | Установка указанной версии Mihomo без вопросов |
-| `xkeen -um concord auto` | Установка последней версии Concord вместо Mihomo без вопросов, см. [Ядро Concord](Configuration#ядро-concord) |
+| `xkeen -um concord auto` | Установка последней версии Concord вместо Mihomo без вопросов, см. [Ядро Concord](Configuration.md#ядро-concord) |
 | `xkeen -um mihomo auto` | Возврат с Concord на последнюю версию Mihomo без вопросов |
 
 Слово `auto` должно идти **сразу** после ключа: `xkeen -i auto -toff` работает, `xkeen -i -toff auto` — нет.
