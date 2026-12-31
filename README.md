@@ -1,17 +1,28 @@
+<div align="center">
+
+<a href="https://github.com/flint-proxy"><img src="https://raw.githubusercontent.com/flint-proxy/.github/main/brand/banner-XKeen.jpg" alt="XKeen, сборка Flint: Concord или Mihomo на роутерах Keenetic" width="100%"></a>
+
+<p>
+  <a href="https://github.com/flint-proxy/XKeen/releases/latest"><img src="https://img.shields.io/github/v/release/flint-proxy/XKeen?style=flat-square&color=FF6B00&logo=github&label=сборка%20Flint" alt="Последний релиз сборки Flint"></a>
+  <a href="https://github.com/jameszeroX/XKeen"><img src="https://img.shields.io/badge/форк-jameszeroX%2FXKeen-162B3D?style=flat-square" alt="Форк jameszeroX/XKeen"></a>
+</p>
+
+</div>
+
 # XKeen 2.2
 
 > [!IMPORTANT]
-> Это форк [oviron/XKeen](https://github.com/oviron/XKeen/tree/flint): XKeen от [jameszeroX](https://github.com/jameszeroX/XKeen) с выбором ядра на месте Mihomo. Всё остальное, документация и сообщество — у авторов. С вопросами о ядрах Concord и Mihomo Flint обращайтесь [в их](https://github.com/oviron/concord/issues) [репозитории](https://github.com/oviron/mihomo/issues), а не к авторам XKeen.
+> Это форк [flint-proxy/XKeen](https://github.com/flint-proxy/XKeen/tree/flint): XKeen от [jameszeroX](https://github.com/jameszeroX/XKeen) с выбором ядра на месте Mihomo. Всё остальное, документация и сообщество — у авторов. С вопросами о ядрах Concord и Mihomo Flint обращайтесь [в их](https://github.com/flint-proxy/concord/issues) [репозитории](https://github.com/flint-proxy/mihomo/issues), а не к авторам XKeen.
 >
-> - `xkeen -um concord` — [Concord](https://github.com/oviron/concord), ядро на Rust с той же конфигурацией. На стенде занимало 19 МБ памяти после нагрузки против 48–50 МБ у Mihomo. Только arm64. [Подробнее](wiki/Configuration.md#ядро-concord)
-> - `xkeen -um flint` — [Mihomo Flint](https://github.com/oviron/mihomo), Mihomo с отпечатками свежих браузеров, для arm64 и MIPS. [Подробнее](wiki/Configuration.md#mihomo-flint)
+> - `xkeen -um concord` — [Concord](https://github.com/flint-proxy/concord), ядро на Rust с той же конфигурацией. На стенде занимало 19 МБ памяти после нагрузки против 48–50 МБ у Mihomo. Только arm64. [Подробнее](wiki/Configuration.md#ядро-concord)
+> - `xkeen -um flint` — [Mihomo Flint](https://github.com/flint-proxy/mihomo), Mihomo с отпечатками свежих браузеров, для arm64 и MIPS. [Подробнее](wiki/Configuration.md#mihomo-flint)
 > - `xkeen -um mihomo` — вернуть обычный Mihomo.
 >
 > Установка поверх имеющегося XKeen сохраняет настройки, обновления приходят из релизов форка командой `xkeen -uk`:
 >
 > ```bash
 > opkg update && opkg install curl tar && cd /tmp
-> sh -c "$(curl -sSL https://raw.githubusercontent.com/oviron/XKeen/flint/install.sh)" -- --stable
+> sh -c "$(curl -sSL https://raw.githubusercontent.com/flint-proxy/XKeen/flint/install.sh)" -- --stable
 > ```
 >
 > Вернуться к XKeen авторов — их командой установки ниже.

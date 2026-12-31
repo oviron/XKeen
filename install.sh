@@ -7,7 +7,7 @@ light_blue="\033[96m"
 italic="\033[3m"
 reset="\033[0m"
 
-url_stable="https://github.com/oviron/XKeen/releases/latest/download/xkeen.tar.gz"
+url_stable="https://github.com/flint-proxy/XKeen/releases/latest/download/xkeen.tar.gz"
 url_beta="$url_stable"
 archive_name="xkeen.tar.gz"
 xkeen_config="/opt/etc/xkeen/xkeen.json"
@@ -28,7 +28,7 @@ echo  "    $0 --stable"
 echo  "    $0 --beta"
 echo  "    $0 --legacy 1.1.3.9"
 echo  "    $0 --help"
-echo  "    curl -sSL https://raw.githubusercontent.com/oviron/XKeen/flint/install.sh | sh -s -- --stable"
+echo  "    curl -sSL https://raw.githubusercontent.com/flint-proxy/XKeen/flint/install.sh | sh -s -- --stable"
 }
 
 # Дубль функции из scripts/_xkeen/01_info/01_info_common.sh: install.sh

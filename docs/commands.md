@@ -29,7 +29,7 @@
 | `-ug` | GeoFile/GeoIPSET |
 | `-ux` | Xray —  установка или обновление с выбором версии |
 | `-um` | Mihomo —  установка или обновление с выбором версии |
-| `-um flint` | [Mihomo Flint](https://github.com/oviron/mihomo) вместо Mihomo, на всех архитектурах. Дальше `-um` обновляет его; вернуться — `-um mihomo` |
+| `-um flint` | [Mihomo Flint](https://github.com/flint-proxy/mihomo) вместо Mihomo, на всех архитектурах. Дальше `-um` обновляет его; вернуться — `-um mihomo` |
 | `-um concord` | Concord вместо Mihomo (только arm64). Дальше `-um` обновляет Concord; вернуться — `-um mihomo` |
 | `-uy` | Yq — установка или обновление на последнюю версию |
 
