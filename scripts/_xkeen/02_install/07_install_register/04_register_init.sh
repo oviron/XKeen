@@ -3557,7 +3557,17 @@ $_xkeen_v4_mangle_rules
 
         # Определяем таблицу маршрутизации
         if [ -n "$policy_mark" ]; then
-            policy_table=$(ip rule show | awk -v policy="$policy_mark" '$0 ~ policy && /lookup/ && !/blackhole/ {print $(NF); exit}')
+            policy_table=$(ip -"$ip_version" rule show | awk -v policy="$policy_mark" '
+                function norm(v) { v=tolower(v); sub(/^0x0*/, "", v); return "x" v }
+                !/blackhole/ {
+                    mark=table=""
+                    for (j=1; j<NF; j++) {
+                        if ($j=="fwmark") mark=$(j+1)
+                        if ($j=="lookup") table=$(j+1)
+                    }
+                    sub(/\/.*/, "", mark)
+                    if (mark!="" && table!="" && norm(mark)==norm(policy)) {print table; exit}
+                }')
         fi
         source_table="${policy_table:-main}"
 
@@ -3881,6 +3891,7 @@ USER_POLICIES_EOF
             user_marks=$(echo "$user_policies" | awk -F'|' '{if ($2 != "") print "0x"$2}')
             all_marks="$all_marks $user_marks"
         fi
+        all_marks=$(printf '%s\n' $all_marks | awk 'NF && !seen[$0]++' | tr '\n' ' ')
 
         for mark in $all_marks; do
             mark=$(echo "$mark" | tr -d ' \r\n')
@@ -4634,6 +4645,9 @@ load_ipset() {
         addr_regex='([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?'
     fi
 
+    # GeoIPSET не должен заменяться пустым набором. Пустые пользовательские
+    # списки обрабатываются отдельно. Проверка нужна только при cache miss.
+    sed 's/#.*//' "$2" | grep -Eq "$addr_regex" || return 1
     # Загрузка одним `ipset restore`
     load_user_ipset_family "$1" "$3" "$addr_regex" "$2"
 }
@@ -5010,11 +5024,12 @@ emergency_clear() {
         keep_killswitch="on"
         clean_firewall best_effort || _ec_failed=1
         keep_killswitch="$_ec_prev_keep"
-        enable_killswitch
+        enable_killswitch && _ec_hold=1
     else
         clean_firewall best_effort || _ec_failed=1
         enable_killswitch
     fi
+    if [ "$_ec_hold" -eq 1 ]; then _run_user_hook on_killswitch emergency; fi
     if [ "$_ec_mutex_rc" -eq 0 ]; then
         _release_proxy_mutex
     fi
@@ -5098,6 +5113,53 @@ _activate_proxy_rules() {
     else
         echo -e "  ${yellow}XKeen${reset} запущен, но не удалось подтвердить отключение Kill-switch; часть трафика может оставаться заблокированной" >&2
     fi
+    return 0
+}
+
+# Пользовательские хуки из xkeen.json (xkeen.hooks).
+# Выполняются в фоне без ожидания завершения, не тормозя старт/остановку XKeen.
+_run_user_hook() {
+    local event="$1" path=""
+    case "${_xkeen_json_cache:-}" in *hooks*|*"\u"*) ;; *) return 0 ;; esac
+    [ -f "$xkeen_config" ] || return 0
+    path=$(_xkeen_cached_json | jq -r --arg ev "$event" '
+        if type == "object" and (.xkeen | type == "object") and (.xkeen.hooks | type == "object") then
+            .xkeen.hooks[$ev] | if type == "string" and (explode | all(.[]; . >= 32 and . != 127)) then . else "" end
+        else "" end
+    ' 2>/dev/null) || return 0
+    case "$path" in
+        "") return 0 ;;
+        /*) ;;
+        *)
+            log_router "warn" "Хук $event пропущен (нужен абсолютный путь): $path"
+            return 0
+            ;;
+    esac
+    if [ -L "$path" ] || [ ! -f "$path" ] || [ ! -x "$path" ]; then
+        log_router "warn" "Хук $event пропущен (не исполняемый файл или symlink): $path"
+        return 0
+    fi
+    local part="$path"
+    case "/$path/" in
+        */../*|*/./*)
+            log_router "warn" "Хук $event пропущен (недопустимые сегменты пути): $path"
+            return 0
+            ;;
+    esac
+    while [ -n "$part" ]; do
+        if [ -L "$part" ] || ! ls -ldn "$part" 2>/dev/null | awk '
+            $3 == 0 && (substr($1,6,1) != "w" && substr($1,9,1) != "w" ||
+                         (substr($1,1,1) == "d" && substr($1,10,1) ~ /[tT]/)) {ok=1}
+            END {exit !ok}'; then
+            log_router "warn" "Хук $event пропущен: небезопасные права пути"
+            return 0
+        fi
+        part=${part%/*}
+    done
+    (
+        XKEEN_EVENT="$event" XKEEN_REASON="${2:-}" XKEEN_CORE="$name_client" \
+            XKEEN_MODE="${mode_proxy:-}" "$path" "$event" </dev/null >/dev/null 2>&1 &
+    )
     return 0
 }
 
@@ -5409,6 +5471,7 @@ proxy_start() {
                 rm -f "$xkeen_rundir/ready"
                 log_warning_terminal "Не удалось записать netfilter-хук"
                 _release_coldstart_guard
+                _run_user_hook on_failure hook_write
                 if [ "$_ps_mutex_rc" -eq 0 ]; then
                     _release_proxy_mutex
                     trap - INT TERM HUP EXIT
@@ -5420,6 +5483,7 @@ proxy_start() {
             if [ "$mode_proxy" != "Other" ] && ! _apply_startup_hook; then
                 log_warning_terminal "Не удалось применить netfilter-хук"
                 _release_coldstart_guard
+                _run_user_hook on_failure firewall
                 if [ "$_ps_mutex_rc" -eq 0 ]; then
                     _release_proxy_mutex
                     trap - INT TERM HUP EXIT
@@ -5494,6 +5558,7 @@ proxy_start() {
                         rm -f "$xkeen_rundir/ready"
                         log_warning_terminal "Не удалось записать netfilter-хук"
                         _release_coldstart_guard
+                        _run_user_hook on_failure hook_write
                         if [ "$_ps_mutex_rc" -eq 0 ]; then
                             _release_proxy_mutex
                             trap - INT TERM HUP EXIT
@@ -5529,6 +5594,7 @@ proxy_start() {
                                         echo -e "  ${yellow}Kill-switch${reset} не удалось установить: трафик политик XKeen ${red}не заблокирован${reset}"
                                     fi
                                 fi
+                                _run_user_hook on_failure core_exit
                                 printf '\n~ # '
                             fi
                         ) &
@@ -5544,6 +5610,7 @@ proxy_start() {
                             log_router "err" "Ядро $core_title аварийно завершилось после запуска"
                             # keep_killswitch="on": цепочка и ks.hold сохраняются
                             emergency_clear
+                            _run_user_hook on_failure core_exit
                             if [ "$_ps_mutex_rc" -eq 0 ]; then
                                 _release_proxy_mutex
                                 trap - INT TERM HUP EXIT
@@ -5578,6 +5645,11 @@ proxy_start() {
                         _release_proxy_mutex
                         trap - INT TERM HUP EXIT
                     fi
+                    if [ "$_hook_failed" -eq 0 ]; then
+                        _run_user_hook post_start
+                    else
+                        _run_user_hook on_failure firewall
+                    fi
                     return "$_hook_failed"
                 fi
                 attempt=$((attempt + 1))
@@ -5585,6 +5657,7 @@ proxy_start() {
             echo -e "  ${red}Не удалось запустить${reset} ${yellow}XKeen${reset}"
             # Порядок fail-closed: DROP — до снятия перехвата (см. emergency_clear).
             emergency_clear
+            _run_user_hook on_failure start_attempts
             log_warning_terminal "Не удалось запустить ${yellow}XKeen${reset}"
             if [ "$_ps_mutex_rc" -eq 0 ]; then
                 _release_proxy_mutex
@@ -5678,6 +5751,7 @@ proxy_stop() {
         rm -f "$xkeen_rundir/ready"
         cleanup_fd_monitor
     else
+        [ -n "${mode_proxy:-}" ] || mode_proxy=$(awk -F= '/^mode_proxy=/{print $2; exit}' "$file_netfilter_hook" 2>/dev/null | tr -d "\"'")
         [ -f "$xkeen_rundir/coldstart.lock" ] || log_router "notice" "Инициирована остановка XKeen"
         attempt=1
         _stop_cleanup_done=0
@@ -5715,6 +5789,7 @@ proxy_stop() {
                     _release_proxy_mutex
                     trap - INT TERM HUP EXIT
                 fi
+                _run_user_hook post_stop
                 return 0
             fi
             attempt=$((attempt + 1))
