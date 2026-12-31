@@ -1,0 +1,61 @@
+name: Flint release
+
+# Релизы форка: тег <версия XKeen>-flint.<номер>. Версия и адреса обновлений
+# подставляются при сборке, чтобы ветка не расходилась с апстримом в этих строках.
+on:
+  push:
+    tags: ['*-flint.*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Проверить обновление и выбор ядра
+        run: |
+          docker run --rm -e ROOT=/repo -v "$PWD:/repo:ro" alpine:latest sh -euc '
+            apk add --no-cache jq curl yq >/dev/null
+            cd /repo
+            sh spec/test_mihomo_concord_source.sh
+            sh spec/test_core_update_restart_failure.sh
+            sh spec/test_proxy_binary_upgrade.sh'
+
+      - name: Собрать архив
+        run: |
+          vars=scripts/_xkeen/01_info/01_info_variable.sh
+          latest=https://github.com/oviron/XKeen/releases/latest/download/xkeen.tar.gz
+          sed -i \
+            -e "s|^xkeen_current_version=.*|xkeen_current_version=\"$GITHUB_REF_NAME\"|" \
+            -e 's|^xkeen_build=.*|xkeen_build="Stable"|' \
+            -e "s|^build_timestamp=.*|build_timestamp=\"$(TZ=Europe/Moscow date '+%Y-%m-%d %H:%M:%S MSK')\"|" \
+            -e 's|^xkeen_api_url=.*|xkeen_api_url="https://api.github.com/repos/oviron/XKeen/releases/latest"|' \
+            -e 's|^xkeen_jsd_url=.*|xkeen_jsd_url="https://data.jsdelivr.com/v1/package/gh/oviron/XKeen"|' \
+            -e "s|^xkeen_tar_url=.*|xkeen_tar_url=\"$latest\"|" \
+            -e "s|^xkeen_dev_url=.*|xkeen_dev_url=\"$latest\"|" "$vars"
+          sed -i 's|raw.githubusercontent.com/jameszeroX/XKeen/main/install.sh|raw.githubusercontent.com/oviron/XKeen/flint/install.sh|' scripts/xkeen
+          grep -E '^(xkeen_|build_timestamp)' "$vars"
+          test "$(grep -c -E '^(xkeen_(api|jsd|tar|dev)_url=.*oviron|xkeen_current_version=.*-flint|xkeen_build="Stable")' "$vars")" -eq 6
+          sh -n scripts/xkeen
+          chmod +x scripts/xkeen
+          cd scripts && find . -type f -o -type l | sed 's|^\./||' | tar --owner=0 --group=0 --numeric-owner -czf ../xkeen.tar.gz -T -
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: xkeen.tar.gz
+
+      - name: Опубликовать
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" xkeen.tar.gz --verify-tag --latest \
+            --title "XKeen $GITHUB_REF_NAME" --notes-file .github/flint-release-notes.md

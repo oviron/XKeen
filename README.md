@@ -1,5 +1,21 @@
 # XKeen 2.2
 
+> [!IMPORTANT]
+> Это форк [oviron/XKeen](https://github.com/oviron/XKeen/tree/flint): XKeen от [jameszeroX](https://github.com/jameszeroX/XKeen) с выбором ядра на месте Mihomo. Всё остальное, документация и сообщество — у авторов. С вопросами о ядрах Concord и Mihomo Flint обращайтесь [в их](https://github.com/oviron/concord/issues) [репозитории](https://github.com/oviron/mihomo/issues), а не к авторам XKeen.
+>
+> - `xkeen -um concord` — [Concord](https://github.com/oviron/concord), ядро на Rust с той же конфигурацией. На стенде занимало 19 МБ памяти после нагрузки против 48–50 МБ у Mihomo. Только arm64. [Подробнее](wiki/Configuration.md#ядро-concord)
+> - `xkeen -um flint` — [Mihomo Flint](https://github.com/oviron/mihomo), Mihomo с отпечатками свежих браузеров, для arm64 и MIPS. [Подробнее](wiki/Configuration.md#mihomo-flint)
+> - `xkeen -um mihomo` — вернуть обычный Mihomo.
+>
+> Установка поверх имеющегося XKeen сохраняет настройки, обновления приходят из релизов форка командой `xkeen -uk`:
+>
+> ```bash
+> opkg update && opkg install curl tar && cd /tmp
+> sh -c "$(curl -sSL https://raw.githubusercontent.com/oviron/XKeen/flint/install.sh)" -- --stable
+> ```
+>
+> Вернуться к XKeen авторов — их командой установки ниже.
+
 [![CodeFactor](https://www.codefactor.io/repository/github/jameszerox/xkeen/badge)](https://www.codefactor.io/repository/github/jameszerox/xkeen) 
 [![KeeneticOS 4.0-5.2](https://img.shields.io/badge/KeeneticOS-4.0--5.2-orange)](https://github.com/jameszeroX/XKeen/wiki/Порядок-установки) 
 [![Github All Releases](https://img.shields.io/github/downloads/jameszeroX/XKeen/total.svg)](https://github.com/jameszeroX/XKeen/releases) 

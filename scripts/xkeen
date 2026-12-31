@@ -1087,6 +1087,9 @@ while [ $# -gt 0 ]; do
                 autoinstall_mode="true"
                 auto_mihomo_version="v${2#v}"
                 shift
+            elif is_version_arg "$2" || is_version_arg "${2%-flint.*}"; then
+                echo -e "  ${red}Ошибка${reset}: версии ${yellow}$2${reset} нет у ядра $mihomo_src_title. Укажите и ядро, например ${yellow}xkeen -um mihomo $2${reset}"
+                exit 1
             fi
             check_free_space mihomo || exit 1
             test_connection
