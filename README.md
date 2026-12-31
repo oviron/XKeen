@@ -3,8 +3,8 @@
 <a href="https://github.com/flint-proxy"><img src="https://raw.githubusercontent.com/flint-proxy/.github/main/brand/banner-XKeen.jpg" alt="XKeen, сборка Flint: Concord или Mihomo на роутерах Keenetic" width="100%"></a>
 
 <p>
-  <a href="https://github.com/flint-proxy/XKeen/releases/latest"><img src="https://img.shields.io/github/v/release/flint-proxy/XKeen?style=flat-square&color=FF6B00&logo=github&label=сборка%20Flint" alt="Последний релиз сборки Flint"></a>
-  <a href="https://github.com/jameszeroX/XKeen"><img src="https://img.shields.io/badge/форк-jameszeroX%2FXKeen-162B3D?style=flat-square" alt="Форк jameszeroX/XKeen"></a>
+  <a href="https://github.com/flint-proxy/XKeen/releases/latest"><img src="https://img.shields.io/github/v/release/flint-proxy/XKeen?style=flat-square&color=FF6B00&logo=github&label=%D1%81%D0%B1%D0%BE%D1%80%D0%BA%D0%B0%20Flint" alt="Последний релиз сборки Flint"></a>
+  <a href="https://github.com/jameszeroX/XKeen"><img src="https://img.shields.io/badge/%D1%84%D0%BE%D1%80%D0%BA-jameszeroX%2FXKeen-162B3D?style=flat-square" alt="Форк jameszeroX/XKeen"></a>
 </p>
 
 </div>
