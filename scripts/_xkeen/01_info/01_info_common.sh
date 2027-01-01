@@ -558,6 +558,54 @@ backups_dir_warn_flush() {
 }
 backups_dir_settings
 
+# Лимит хранения резервных копий (.xkeen.backups.max_count в xkeen.json).
+# Возвращает целое число >= 1 или пустую строку (без ограничения).
+backups_max_count() {
+    [ -f "$xkeen_config" ] || return 0
+    strip_json_comments "$xkeen_config" | jq -r '
+        if type == "object" and (.xkeen | type == "object") and (.xkeen.backups | type == "object") then
+            .xkeen.backups.max_count | if (type == "number" and . >= 1 and floor == .) then tostring else empty end
+        else empty end
+    ' 2>/dev/null
+}
+
+# Удаляет старые резервные копии в $backups_dir с указанным суффиксом,
+# оставляя не более max_count самых свежих (по mtime).
+backups_rotate() {
+    local suffix="$1" raw="" max="" count=0 entry="" list="" d="" ts=""
+    [ -n "$suffix" ] && [ -n "${backups_dir:-}" ] && [ -d "$backups_dir" ] || return 0
+    max=$(backups_max_count)
+    case "$max" in ''|0|*[!0-9]*) return 0 ;; esac
+    case "$suffix" in _configs_mihomo|_configs_xray|"_xkeen_v*") ;; *) return 0 ;; esac
+    # Сортируем только имена штатного формата. Ошибка stat отменяет ротацию.
+    list=$(
+        for d in "$backups_dir"/*$suffix; do
+            [ -d "$d" ] && [ ! -L "$d" ] || continue
+            entry=${d##*/}
+            case "$entry" in *[!A-Za-z0-9._-]*) continue ;; esac
+            printf '%s\n' "$entry" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}(-[0-9]{2})?_(configs_(mihomo|xray)|xkeen_v[0-9][0-9.]*([_-][a-zA-Z0-9.-]+)?)$' || continue
+            ts=$(stat -c %Y "$d" 2>/dev/null) || {
+                raw=$(stat -t "$d" 2>/dev/null) || exit 1
+                ts=$(printf '%s\n' "$raw" | awk 'NF>=15 {print $(NF-2)}')
+            }
+            case "$ts" in ''|*[!0-9]*) exit 1 ;; esac
+            printf '%s %s\n' "$ts" "$entry"
+        done
+    ) || return 0
+    [ -n "$list" ] || return 0
+    list=$(printf '%s\n' "$list" | sort -rn) || return 0
+    while read -r ts entry; do
+        count=$((count + 1))
+        [ "$count" -gt "$max" ] || continue
+        d="$backups_dir/$entry"
+        [ -d "$d" ] && [ ! -L "$d" ] || continue
+        rm -rf "${d:?}" 2>/dev/null || return 1
+    done <<EOF
+$list
+EOF
+    return 0
+}
+
 # Функция извлечения rci-токена
 get_rci_token() {
     rci_token=""
