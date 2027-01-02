@@ -1,5 +1,22 @@
 ### Changelog
 
+#### XKeen 2.3 Beta (время сборки: 2027-01-02 15:49:10 MSK)
+
+Сборка из [`6dc7115`](https://github.com/jameszeroX/XKeen/commit/6dc71151bb0c2a86f85033957e9b47661481e9dd).
+
+Скачать: [xkeen.tar.gz](https://github.com/jameszeroX/XKeen/raw/30b313976e3a4285c9dfed6b393b056654da408b/test/xkeen.tar.gz)
+
+Изменения с прошлой сборки: [`1414cd9...6dc7115`](https://github.com/jameszeroX/XKeen/compare/1414cd9847a20a9821a2e59b04edb5caa5045060...6dc71151bb0c2a86f85033957e9b47661481e9dd).
+
+###### Коммиты
+
+- fix(backups,info): reject empty backup restore and multi-doc xkeen.json ([`adc6e84`](https://github.com/jameszeroX/XKeen/commit/adc6e8470831cf0796f00d5ef0b924915d945d9b)) — rangerxxyy
+- fix(backups): tighten backup validation guards ([`096dd77`](https://github.com/jameszeroX/XKeen/commit/096dd779cdcef846e63bdae9d9cc81135e170c0a)) — rangerxxyy
+- fix(backups): allow symlink backups during restore to match backup creation; add test ([`91b5301`](https://github.com/jameszeroX/XKeen/commit/91b53011d329a074b8d5c4b1e7ea1b1850df6b78)) — rangerxxyy
+- fix(backups): expose restore traversal errors ([`6dc7115`](https://github.com/jameszeroX/XKeen/commit/6dc71151bb0c2a86f85033957e9b47661481e9dd)) — レンジャー
+
+---
+
 #### XKeen 2.3 Beta (время сборки: 2027-01-02 14:56:53 MSK)
 
 Сборка из [`211ef67`](https://github.com/jameszeroX/XKeen/commit/211ef6799b18adbf31779fb507d37d6be7fbdcc4).
