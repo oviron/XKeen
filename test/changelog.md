@@ -1,5 +1,19 @@
 ### Changelog
 
+#### XKeen 2.3 Beta (время сборки: 2027-01-02 14:56:53 MSK)
+
+Сборка из [`211ef67`](https://github.com/jameszeroX/XKeen/commit/211ef6799b18adbf31779fb507d37d6be7fbdcc4).
+
+Скачать: [xkeen.tar.gz](https://github.com/jameszeroX/XKeen/raw/1414cd9847a20a9821a2e59b04edb5caa5045060/test/xkeen.tar.gz)
+
+Изменения с прошлой сборки: [`1876210...211ef67`](https://github.com/jameszeroX/XKeen/compare/18762109e8c449e5e37b09050fe8408d329665f8...211ef6799b18adbf31779fb507d37d6be7fbdcc4).
+
+###### Коммиты
+
+- fix(netfilter): extend netfilter.lock.d wait window for startup hook (_XKEEN_STARTUP=1) ([`211ef67`](https://github.com/jameszeroX/XKeen/commit/211ef6799b18adbf31779fb507d37d6be7fbdcc4)) — rangerxxyy
+
+---
+
 #### XKeen 2.3 Beta (время сборки: 2027-01-02 13:28:59 MSK)
 
 Сборка из [`540a972`](https://github.com/jameszeroX/XKeen/commit/540a97260b759456c214a68ad64893cbde7c72a3).
